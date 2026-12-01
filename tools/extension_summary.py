@@ -49,7 +49,13 @@ def main() -> None:
         "--min-count", type=int, default=1, metavar="N",
         help="Show only extensions with at least N files (default: 1)",
     )
+    parser.add_argument(
+        "--top", type=int, metavar="N",
+        help="Show at most N extensions, ranked by count (ties alphabetically)",
+    )
     args = parser.parse_args()
+    if args.top is not None and args.top < 1:
+        parser.error("--top must be a positive integer")
     if args.min_count < 1:
         parser.error("--min-count must be a positive integer")
     root = Path(args.directory).expanduser()
@@ -67,6 +73,8 @@ def main() -> None:
     except OSError as error:
         parser.error(f"Cannot scan directory: {error}")
     counts = {ext: count for ext, count in counts.items() if count >= args.min_count}
+    if args.top is not None:
+        counts = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:args.top])
     if args.json:
         print(json.dumps(dict(sorted(counts.items())), indent=2))
     else:
