@@ -64,7 +64,7 @@ def main() -> None:
     if not root.is_dir():
         parser.error(f"Not a directory: {root}")
     for name in args.exclude_dir:
-        if name in (".", "..") or name != Path(name).name or not name:
+        if not name or name in (".", "..") or "/" in name or "\\" in name:
             parser.error(f"--exclude-dir expects a directory name, not a path: {name!r}")
     excluded = set() if args.include_build_dirs else set(DEFAULT_EXCLUDED_DIRS)
     excluded.update(args.exclude_dir)
