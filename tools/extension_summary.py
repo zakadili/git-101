@@ -16,6 +16,10 @@ def _raise_walk_error(error: OSError) -> None:
 
 def count_extensions(root: Path, excluded_dirs=DEFAULT_EXCLUDED_DIRS) -> Counter:
     """Count files by lowercase suffix, without traversing symlinked directories."""
+    if root.is_symlink():
+        raise ValueError(f"Directory must not be a symlink: {root}")
+    if not root.is_dir():
+        raise NotADirectoryError(f"Not a directory: {root}")
     counts = Counter()
     for directory, subdirs, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
         subdirs[:] = [
@@ -70,7 +74,7 @@ def main() -> None:
     excluded.update(args.exclude_dir)
     try:
         counts = count_extensions(root, excluded_dirs=excluded)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         parser.error(f"Cannot scan directory: {error}")
     counts = {ext: count for ext, count in counts.items() if count >= args.min_count}
     if args.top is not None:
