@@ -20,6 +20,8 @@ def count_extensions(root: Path, excluded_dirs=DEFAULT_EXCLUDED_DIRS) -> Counter
         raise ValueError(f"Directory must not be a symlink: {root}")
     if not root.is_dir():
         raise NotADirectoryError(f"Not a directory: {root}")
+    # Materialize once so callers may pass generators as well as sets.
+    excluded_dirs = frozenset(excluded_dirs)
     counts = Counter()
     for directory, subdirs, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
         subdirs[:] = [
