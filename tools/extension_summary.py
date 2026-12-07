@@ -21,10 +21,13 @@ def count_extensions(root: Path, excluded_dirs=DEFAULT_EXCLUDED_DIRS) -> Counter
     if not root.is_dir():
         raise NotADirectoryError(f"Not a directory: {root}")
     # Materialize once so callers may pass generators as well as sets.
-    excluded_dirs = frozenset(excluded_dirs)
+    if isinstance(excluded_dirs, str):
+        raise ValueError("Expected an iterable of directory names, not a single string")
+    excluded_dirs = tuple(excluded_dirs)
     for name in excluded_dirs:
         if not isinstance(name, str) or not name or name in (".", "..") or "/" in name or "\\" in name:
             raise ValueError(f"Expected an excluded directory name, not a path: {name!r}")
+    excluded_dirs = frozenset(excluded_dirs)
     counts = Counter()
     for directory, subdirs, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
         subdirs[:] = [
