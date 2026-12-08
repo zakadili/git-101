@@ -186,5 +186,32 @@ class ExtensionSummaryTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("--min-count must be a positive integer", result.stderr)
 
+
+    def test_cli_top_resolves_ties_and_applies_minimum(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for filename in ("a.py", "b.py", "a.txt", "b.txt", "a.md"):
+                (root / filename).write_text("", encoding="utf-8")
+            command = [sys.executable, str(SCRIPT), str(root), "--json"]
+            for options, expected in (
+                (["--top", "1"], {".py": 2}),
+                (["--top", "5", "--min-count", "2"], {".py": 2, ".txt": 2}),
+            ):
+                with self.subTest(options=options):
+                    result = subprocess.run(command + options, capture_output=True,
+                                            text=True, check=True)
+                    self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_cli_top_rejects_nonpositive_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), directory, "--top", "0"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--top must be a positive integer", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
