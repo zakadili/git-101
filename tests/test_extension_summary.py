@@ -213,5 +213,23 @@ class ExtensionSummaryTests(unittest.TestCase):
             self.assertIn("--top must be a positive integer", result.stderr)
 
 
+    def test_direct_call_rejects_scalar_exclusions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for exclusions in ("skip", b"skip", "", b""):
+                with self.subTest(exclusions=exclusions):
+                    with self.assertRaises(ValueError):
+                        module.count_extensions(Path(directory), exclusions)
+
+    def test_generator_exclusions_apply_at_every_depth(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for parent in (root, root / "nested"):
+                (parent / "skip").mkdir(parents=True)
+                (parent / "skip" / "ignored.py").touch()
+                (parent / "keep.txt").touch()
+            exclusions = (name for name in ("skip",))
+            self.assertEqual(module.count_extensions(root, exclusions), {".txt": 2})
+
+
 if __name__ == "__main__":
     unittest.main()
