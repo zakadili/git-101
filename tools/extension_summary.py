@@ -70,7 +70,10 @@ def main() -> None:
         parser.error("--top must be a positive integer")
     if args.min_count < 1:
         parser.error("--min-count must be a positive integer")
-    root = Path(args.directory).expanduser()
+    try:
+        root = Path(args.directory).expanduser()
+    except RuntimeError as error:
+        parser.error(f"Cannot expand directory: {error}")
     if root.is_symlink():
         parser.error(f"Directory must not be a symlink: {root}")
     if not root.is_dir():
