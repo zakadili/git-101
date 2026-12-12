@@ -231,5 +231,18 @@ class ExtensionSummaryTests(unittest.TestCase):
             self.assertEqual(module.count_extensions(root, exclusions), {".txt": 2})
 
 
+    def test_direct_call_rejects_file_as_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "file.txt"
+            root.touch()
+            with self.assertRaises(NotADirectoryError):
+                module.count_extensions(root)
+
+    def test_direct_call_rejects_missing_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(NotADirectoryError):
+                module.count_extensions(Path(directory) / "missing")
+
+
 if __name__ == "__main__":
     unittest.main()
